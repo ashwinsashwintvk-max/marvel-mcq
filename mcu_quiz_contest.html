@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MCU Ultimate Trivia Contest</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Teko for cinematic headers, Inter for crisp UI -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Teko:wght@500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Teko', 'sans-serif'],
+                    },
+                    colors: {
+                        marvel: {
+                            red: '#e62429',
+                            darkRed: '#a81216',
+                            gold: '#f0b90b',
+                            blue: '#00d2ff',
+                            bg: '#09090b',
+                            card: '#121216',
+                            border: '#27272a'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Anti-cheat & selection prevention */
+        * {
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        body {
+            background-color: #09090b;
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(230, 36, 41, 0.14) 0%, transparent 40%),
+                radial-gradient(circle at 85% 85%, rgba(0, 210, 255, 0.08) 0%, transparent 40%);
+            color: #f4f4f5;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Cinematic scanline subtle texture */
+        .bg-grid {
+            background-size: 40px 40px;
+            background-image: linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+                              linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+        }
+
+        /* Anti-cheat blur state */
+        .anti-cheat-blur {
+            filter: blur(22px) brightness(0.4);
+            pointer-events: none;
+            transition: filter 0.1s ease-out;
+        }
+
+        /* Dynamic Watermark Layer */
+        #watermark-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 40;
+            overflow: hidden;
+            opacity: 0.065;
+            display: none;
+            flex-wrap: wrap;
+            align-content: space-around;
+            justify-content: space-around;
+            transform: rotate(-28deg) scale(1.3);
+        }
+        .watermark-text {
+            font-family: 'Teko', sans-serif;
+            font-size: 1.75rem;
+            letter-spacing: 0.15em;
+            color: #ffffff;
+            padding: 1.5rem 2.5rem;
+            white-space: nowrap;
+            text-transform: uppercase;
+        }
+
+        /* Glowing Marvel Button */
+        .btn-marvel {
+            background: linear-gradient(135deg, #e62429 0%, #991115 100%);
+            box-shadow: 0 0 20px rgba(230, 36, 41, 0.35);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-marvel:hover:not(:disabled) {
+            box-shadow: 0 0 30px rgba(230, 36, 41, 0.65);
+            transform: translateY(-1px);
+        }
+        .btn-marvel:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #121216; }
+        ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #e62429; }
+
+        /* Timer pulse when low */
+        @keyframes pulse-red {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(230, 36, 41, 0.7); }
+            50% { box-shadow: 0 0 20px 4px rgba(230, 36, 41, 0.9); }
+        }
+        .timer-danger {
+            animation: pulse-red 0.7s infinite;
+        }
+        
+        /* Fade in animation */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.35s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-grid antialiased selection:bg-transparent">
+
+    <!-- Diagonal Watermark Overlay (Active during Quiz) -->
+    <div id="watermark-layer" aria-hidden="true"></div>
+
+    <!-- Anti-Cheat Warning Overlay -->
+    <div id="cheat-overlay" class="fixed inset-0 z-50 hidden flex-col items-center justify-center bg-black/95 p-6 text-center backdrop-blur-md">
+        <div class="max-w-md rounded-2xl border-2 border-marvel-red bg-zinc-950 p-8 shadow-2xl shadow-marvel-red/30">
+            <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-marvel-red/20 text-marvel-red">
+                <svg class="h-9 w-9" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                </svg>
+            </div>
+            <h2 class="font-display text-4xl font-bold uppercase tracking-wider text-marvel-red">Security Alert</h2>
+            <p id="cheat-message" class="mt-2 text-zinc-300">
+                Screenshots and tab switching are not allowed! This violation has been logged and sent to the Host.
+            </p>
+            <div class="mt-4 inline-block rounded-lg border border-zinc-800 bg-zinc-900 px-4 py-2 text-sm text-zinc-400">
+                Warnings Logged: <span id="cheat-count-badge" class="font-bold text-marvel-red">1</span>
+            </div>
+            <button id="resume-quiz-btn" class="mt-6 w-full rounded-xl bg-zinc-800 px-6 py-3 font-semibold text-white transition hover:bg-zinc-700">
+                Return to Quiz
+            </button>
+        </div>
+    </div>
+
+    <!-- Main App Container -->
+    <div id="app-wrapper" class="relative z-10 mx-auto flex min-h-screen max-w-4xl flex-col px-4 py-6 sm:px-6">
+        
+        <!-- Header Bar -->
+        <header class="mb-6 flex items-center justify-between border-b border-zinc-800/80 pb-4">
+            <div class="flex items-center gap-3">
+                <div class="flex h-10 items-center justify-center rounded bg-marvel-red px-2.5 font-display text-2xl font-bold tracking-widest text-white shadow-lg shadow-marvel-red/40">
+                    MARVEL
+                </div>
+                <div class="hidden sm:block">
+                    <h1 class="font-display text-2xl font-semibold tracking-wider text-white leading-none">MCU TRIVIA CONTEST</h1>
+                    <p class="text-[11px] font-medium uppercase tracking-widest text-zinc-400">Earth-616 Impossible Edition</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <span id="conn-status" class="hidden items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-400 sm:flex">
+                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                    Live Sync
+                </span>
+                <button id="open-admin-btn" class="rounded-lg border border-zinc-700/80 bg-zinc-900/80 px-3 py-1.5 text-xs font-semibold text-zinc-300 transition hover:border-marvel-gold hover:text-marvel-gold">
+                    Host Results
+                </button>
+            </div>
+        </header>
+
+        <!-- VIEW 1: START / ENTRY SCREEN -->
+        <main id="view-start" class="animate-fade-in my-auto flex flex-col items-center">
+            <div class="w-full max-w-xl rounded-2xl border border-zinc-800 bg-marvel-card/90 p-6 shadow-2xl backdrop-blur-sm sm:p-8">
+                <div class="text-center">
+                    <span class="inline-block rounded-full border border-marvel-red/40 bg-marvel-red/10 px-3 py-1 text-xs font-bold uppercase tracking-widest text-marvel-red">
+                        Official Contest • 10 Questions
+                    </span>
+                    <h2 class="mt-3 font-display text-5xl font-bold uppercase tracking-wide text-white sm:text-6xl">
+                        Prove You're Worthy
+                    </h2>
+                    <p class="mt-2 text-sm text-zinc-400 sm:text-base">
+                        Zero comics. Pure Marvel Cinematic Universe trivia. Enter your name below to begin your one-time attempt.
+                    </p>
+                </div>
+
+                <!-- Rules Grid -->
+                <div class="mt-6 grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
+                    <div class="rounded-xl border border-zinc-800/80 bg-zinc-900/60 p-3 text-center">
+                        <div class="font-display text-2xl font-bold text-marvel-gold">10 SEC</div>
+                        <div class="text-zinc-400">Per Question</div>
+                    </div>
+                    <div class="rounded-xl border border-zinc-800/80 bg-zinc-900/60 p-3 text-center">
+                        <div class="font-display text-2xl font-bold text-marvel-red">1 SHOT</div>
+                        <div class="text-zinc-400">No Retakes / Back</div>
+                    </div>
+                    <div class="col-span-2 rounded-xl border border-zinc-800/80 bg-zinc-900/60 p-3 text-center sm:col-span-1">
+                        <div class="font-display text-2xl font-bold text-marvel-blue">SHIELD ON</div>
+                        <div class="text-zinc-400">Anti-Cheat Active</div>
+                    </div>
+                </div>
+
+                <!-- Name Entry Form -->
+                <form id="start-form" class="mt-6 space-y-4">
+                    <div>
+                        <label for="contestant-name" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                            Your Name
+                        </label>
+                        <input 
+                            type="text" 
+                            id="contestant-name" 
+                            placeholder="Your Name"
+                            autocomplete="off"
+                            maxlength="32"
+                            required
+                            class="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-3.5 text-base font-medium text-white placeholder-zinc-600 outline-none transition focus:border-marvel-red focus:ring-2 focus:ring-marvel-red/30"
+                        >
+                    </div>
+
+                    <div id="start-error" class="hidden rounded-lg border border-marvel-red/40 bg-marvel-red/10 px-3.5 py-2.5 text-sm font-medium text-red-400"></div>
+
+                    <button 
+                        type="submit" 
+                        id="start-btn"
+                        class="btn-marvel w-full rounded-xl py-4 font-display text-2xl font-bold uppercase tracking-widest text-white"
+                    >
+                        Assemble &amp; Start Quiz
+                    </button>
+                </form>
+
+                <!-- Honest Anti-Cheat Disclaimer -->
+                <div class="mt-6 rounded-xl border border-zinc-800/70 bg-zinc-950/60 p-3.5 text-[11px] leading-relaxed text-zinc-400">
+                    <span class="font-semibold text-zinc-300">🛡️ Fair Play Notice:</span> While web browsers cannot completely block hardware/OS screenshots at the kernel level, active anti-cheat protections are enabled: right-click, copy, and print shortcuts are disabled, your screen blurs instantly on focus loss or tab switching, and a dynamic watermark of your name is displayed. All violations are logged for the Host.
+                </div>
+            </div>
+        </main>
+
+        <!-- VIEW 2: ACTIVE QUIZ SCREEN -->
+        <main id="view-quiz" class="hidden my-auto flex-col items-center">
+            <div class="w-full max-w-2xl">
+                
+                <!-- Top Quiz Status Bar -->
+                <div class="mb-4 flex items-center justify-between gap-4">
+                    <div class="flex items-center gap-3">
+                        <span class="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1 font-display text-xl font-bold tracking-wider text-white">
+                            Q<span id="q-current">1</span> / 10
+                        </span>
+                        <span id="q-movie-badge" class="hidden rounded-full border border-marvel-gold/40 bg-marvel-gold/10 px-3 py-1 text-xs font-semibold text-marvel-gold sm:inline-block">
+                            Iron Man (2008)
+                        </span>
+                    </div>
+
+                    <!-- Countdown Numeric Badge -->
+                    <div id="timer-badge" class="flex h-12 w-12 items-center justify-center rounded-full border-2 border-marvel-blue bg-zinc-950 font-display text-3xl font-bold text-white shadow-lg transition-colors">
+                        10
+                    </div>
+                </div>
+
+                <!-- Animated Countdown Progress Bar -->
+                <div class="mb-5 h-2.5 w-full overflow-hidden rounded-full bg-zinc-800">
+                    <div id="timer-bar" class="h-full w-full rounded-full bg-gradient-to-r from-marvel-blue via-marvel-gold to-marvel-red transition-all duration-100 ease-linear"></div>
+                </div>
+
+                <!-- Question Card -->
+                <div id="question-card" class="rounded-2xl border border-zinc-800 bg-marvel-card/95 p-6 shadow-2xl sm:p-8">
+                    <div id="q-movie-mobile" class="mb-2 inline-block rounded-full border border-marvel-gold/40 bg-marvel-gold/10 px-2.5 py-0.5 text-[11px] font-semibold text-marvel-gold sm:hidden">
+                        Iron Man (2008)
+                    </div>
+                    <h3 id="q-text" class="text-lg font-bold leading-snug text-white sm:text-2xl">
+                        Loading question...
+                    </h3>
+
+                    <!-- Options Container -->
+                    <div id="options-container" class="mt-6 grid gap-3">
+                        <!-- Buttons injected via JS -->
+                    </div>
+                </div>
+
+                <!-- Bottom Info Strip -->
+                <div class="mt-4 flex items-center justify-between px-1 text-xs text-zinc-500">
+                    <span>Player: <strong id="hud-player-name" class="text-zinc-300"></strong></span>
+                    <span id="hud-warnings" class="font-medium text-zinc-500">Warnings: 0</span>
+                </div>
+            </div>
+        </main>
+
+        <!-- VIEW 3: LOCKED / THANK YOU SCREEN -->
+        <main id="view-result" class="hidden my-auto flex-col items-center">
+            <div class="w-full max-w-lg animate-fade-in rounded-2xl border border-zinc-800 bg-marvel-card/95 p-8 text-center shadow-2xl">
+                <div class="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full border-2 border-emerald-500/40 bg-emerald-500/10 text-emerald-400">
+                    <svg class="h-10 w-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+                <h2 class="font-display text-5xl font-bold uppercase tracking-wider text-white">Quiz Locked</h2>
+                <p class="mt-2 text-sm text-zinc-400">
+                    Thank you, <strong id="res-player-name" class="text-white"></strong>! Your responses have been permanently submitted to the Host.
+                </p>
+
+                <div class="my-6 rounded-2xl border border-zinc-800 bg-zinc-950/80 p-6">
+                    <div class="text-xs font-semibold uppercase tracking-widest text-zinc-500">Final Score</div>
+                    <div class="mt-1 font-display text-7xl font-bold leading-none text-marvel-gold">
+                        <span id="res-score">0</span><span class="text-4xl text-zinc-600">/10</span>
+                    </div>
+                    <div class="mt-4 flex justify-center gap-6 border-t border-zinc-800/80 pt-4 text-xs text-zinc-400">
+                        <div>Time: <strong id="res-time" class="text-white">0s</strong></div>
+                        <div>Warnings: <strong id="res-warnings" class="text-white">0</strong></div>
+                    </div>
+                </div>
+
+                <p class="rounded-lg border border-zinc-800 bg-zinc-900/50 p-3 text-xs text-zinc-400">
+                    🔒 Answers are hidden to protect the contest. You cannot retake the quiz with this name.
+                </p>
+            </div>
+        </main>
+
+        <!-- VIEW 4: HOST ADMIN DASHBOARD -->
+        <main id="view-admin" class="hidden flex-col">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="font-display text-4xl font-bold uppercase tracking-wider text-white">Host Leaderboard</h2>
+                    <p class="text-xs text-zinc-400">Live submissions from all connected devices</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="export-csv-btn" class="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2 text-xs font-semibold text-emerald-400 transition hover:bg-emerald-500/20">
+                        Export CSV
+                    </button>
+                    <button id="reset-all-btn" class="rounded-lg border border-red-500/40 bg-red-500/10 px-3.5 py-2 text-xs font-semibold text-red-400 transition hover:bg-red-500/20">
+                        Clear All
+                    </button>
+                    <button id="close-admin-btn" class="rounded-lg border border-zinc-700 bg-zinc-800 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-zinc-700">
+                        Back
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stats Cards -->
+            <div class="mb-5 grid grid-cols-3 gap-3">
+                <div class="rounded-xl border border-zinc-800 bg-marvel-card p-4">
+                    <div class="text-[11px] uppercase tracking-wider text-zinc-400">Players</div>
+                    <div id="stat-players" class="font-display text-4xl font-bold text-white">0</div>
+                </div>
+                <div class="rounded-xl border border-zinc-800 bg-marvel-card p-4">
+                    <div class="text-[11px] uppercase tracking-wider text-zinc-400">Top Score</div>
+                    <div id="stat-top" class="font-display text-4xl font-bold text-marvel-gold">-</div>
+                </div>
+                <div class="rounded-xl border border-zinc-800 bg-marvel-card p-4">
+                    <div class="text-[11px] uppercase tracking-wider text-zinc-400">Avg Score</div>
+                    <div id="stat-avg" class="font-display text-4xl font-bold text-marvel-blue">-</div>
+                </div>
+            </div>
+
+            <!-- Leaderboard Table -->
+            <div class="overflow-hidden rounded-2xl border border-zinc-800 bg-marvel-card">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="border-b border-zinc-800 bg-zinc-950/70 text-[11px] uppercase tracking-wider text-zinc-400">
+                            <tr>
+                                <th class="px-4 py-3">#</th>
+                                <th class="px-4 py-3">Contestant</th>
+                                <th class="px-4 py-3">Score</th>
+                                <th class="px-4 py-3">Time</th>
+                                <th class="px-4 py-3">Warnings</th>
+                                <th class="px-4 py-3">Submitted</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leaderboard-body" class="divide-y divide-zinc-800/70">
+                            <tr>
+                                <td colspan="6" class="px-4 py-8 text-center text-zinc-500">No submissions yet.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Answer Key Reference for Host -->
+            <div class="mt-6 rounded-2xl border border-zinc-800 bg-marvel-card p-5">
+                <h3 class="font-display text-2xl font-bold uppercase tracking-wider text-marvel-gold">Official Answer Key &amp; Explanations</h3>
+                <div id="host-answer-key" class="mt-3 space-y-3 text-xs"></div>
+            </div>
+        </main>
+
+    </div>
+
+    <!-- Custom PIN Modal (No alert/prompt) -->
+    <div id="pin-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+        <div class="w-full max-w-xs rounded-2xl border border-zinc-700 bg-zinc-950 p-6 shadow-2xl">
+            <h3 class="font-display text-3xl font-bold uppercase tracking-wider text-white">Host Access</h3>
+            <p class="mt-1 text-xs text-zinc-400">Enter the Host PIN to view live results.</p>
+            <input 
+                type="password" 
+                id="pin-input" 
+                inputmode="numeric"
+                maxlength="6"
+                placeholder="Enter host PIN"
+                class="mt-4 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-3 text-center font-display text-xl tracking-[0.2em] text-white outline-none focus:border-marvel-gold placeholder:font-sans placeholder:text-sm placeholder:tracking-normal"
+            >
+            <div id="pin-error" class="mt-2 hidden text-center text-xs font-medium text-red-400">Incorrect PIN. Try again.</div>
+            <div class="mt-4 flex gap-2">
+                <button id="pin-cancel-btn" class="flex-1 rounded-xl bg-zinc-800 py-2.5 text-sm font-semibold text-zinc-300 hover:bg-zinc-700">Cancel</button>
+                <button id="pin-submit-btn" class="flex-1 rounded-xl bg-marvel-gold py-2.5 text-sm font-bold text-black hover:bg-yellow-400">Unlock</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Confirm Modal for Clear All -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+        <div class="w-full max-w-xs rounded-2xl border border-red-500/40 bg-zinc-950 p-6 shadow-2xl">
+            <h3 class="font-display text-3xl font-bold uppercase tracking-wider text-red-400">Reset Results?</h3>
+            <p class="mt-2 text-xs text-zinc-400">This will permanently delete all contestant submissions so you can start a fresh round.</p>
+            <div class="mt-5 flex gap-2">
+                <button id="confirm-cancel-btn" class="flex-1 rounded-xl bg-zinc-800 py-2.5 text-sm font-semibold text-zinc-300">Cancel</button>
+                <button id="confirm-yes-btn" class="flex-1 rounded-xl bg-red-600 py-2.5 text-sm font-bold text-white hover:bg-red-500">Delete All</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Logic & Firebase Integration -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, collection, onSnapshot, deleteDoc, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ============================================================
+        // 1. EXACT 10 MCU TRIVIA QUESTIONS DATA
+        // ============================================================
+        const QUESTIONS = [
+            {
+                movie: "Iron Man (2008)",
+                question: "What is the exact name of the terrorist cell within the Ten Rings that captures Tony Stark in Afghanistan?",
+                options: ["The Mandarin’s Hand", "The Raza Faction", "The Red Room", "The Black Order"],
+                correct: 1,
+                explanation: "Led by Raza Hamidmi al-Wazar, this specific cell of the Ten Rings was secretly hired by Obadiah Stane to assassinate Tony Stark."
+            },
+            {
+                movie: "Captain America: The First Avenger (2011)",
+                question: "What is the exact serial number assigned to Steve Rogers on his U.S. Army enlistment file after Dr. Abraham Erskine approves him?",
+                options: ["32948102", "32948104", "19410704", "32948109"],
+                correct: 1,
+                explanation: "Visible on his official 1-A draft card and S.S.R. dossier in the film, Steve Rogers' service number is 32948104."
+            },
+            {
+                movie: "The Avengers (2012)",
+                question: "What is the exact access code number on the briefcase containing the Tesseract when Nick Fury carries it out of the Project P.E.G.A.S.U.S. facility?",
+                options: ["4201", "7114", "1963", "8012"],
+                correct: 1,
+                explanation: "You can briefly see the keypad code 7114 on the containment case before Loki attacks the facility."
+            },
+            {
+                movie: "Thor: The Dark World (2013)",
+                question: "On Erik Selvig’s chalkboard at the mental institution, what numerical universe designation does he write down for the MCU reality?",
+                options: ["Earth-1610", "Earth-199999", "Earth-838", "Earth-616"],
+                correct: 3,
+                explanation: "Long before Mysterio and Christine Palmer used the number, Selvig wrote '616 Universe' on his chalkboard during his Convergence calculations."
+            },
+            {
+                movie: "Captain America: Civil War (2016)",
+                question: "What is the exact date of the assassination of Howard and Maria Stark shown on the CCTV footage at the Siberian Hydra facility?",
+                options: ["December 16, 1991", "November 14, 1991", "December 24, 1991", "October 31, 1991"],
+                correct: 0,
+                explanation: "Helmut Zemo repeatedly triggers the Winter Soldier using the mission report from 'December 16, 1991,' the night Bucky intercepted the Starks' car."
+            },
+            {
+                movie: "Doctor Strange (2016)",
+                question: "What is the exact license plate number on Stephen Strange’s Lamborghini Huracán right before he crashes off the cliff?",
+                options: ["STRNGE 1", "DR STRG", "818-DOC", "NY-616S"],
+                correct: 0,
+                explanation: "Strange's grey Lamborghini Huracán sports the vanity plate 'STRNGE 1' as he speeds along the winding mountain road."
+            },
+            {
+                movie: "Guardians of the Galaxy Vol. 2 (2017)",
+                question: "What is the exact name of the Sovereign High Priestess’s fleet commander who pilots the remote-controlled golden drone ships against the Guardians?",
+                options: ["Admiral Zylak", "General Korath", "Taserface", "Kraglin"],
+                correct: 0,
+                explanation: "While Ayesha oversees the attack, Admiral Zylak directly commands the Sovereign fleet from the golden arcade-style pods."
+            },
+            {
+                movie: "Avengers: Infinity War (2018)",
+                question: "On the Benatar, what exact percentage of Star-Lord’s ancestry does Mantis or Drax claim is stupid—and how does Peter Quill reply?",
+                options: [
+                    "\"50% stupid\" — \"And 100% of you!\"",
+                    "\"80% stupid\" — \"That's not even a real number!\"",
+                    "\"100% stupid\" — \"Your math is blowing my mind.\"",
+                    "\"50% human, 50% stupid\" — \"That's 100% you!\""
+                ],
+                correct: 3,
+                explanation: "Tony Stark tells Quill he's '50% human' and '50% stupid,' prompting Quill to fire back, 'Your math is blowing my mind.'"
+            },
+            {
+                movie: "Avengers: Endgame (2019)",
+                question: "When Tony Stark and Steve Rogers travel back to Camp Lehigh in 1970 to retrieve the Tesseract and Pym Particles, what exact date is displayed on the screen?",
+                options: ["April 7, 1970", "May 12, 1970", "July 4, 1970", "June 18, 1970"],
+                correct: 0,
+                explanation: "Tony chooses April 7, 1970, because he remembers both the Tesseract and Hank Pym were stationed at Camp Lehigh on that exact day."
+            },
+            {
+                movie: "Spider-Man: No Way Home (2021)",
+                question: "What is the exact MIT admissions officer’s name whom Peter Parker tracks down on the Alexander Hamilton Bridge to plead for MJ and Ned’s applications?",
+                options: [
+                    "Assistant Vice Chancellor Evelyn Brooks",
+                    "Assistant Vice Chancellor Paula Newsome",
+                    "Assistant Vice Chancellor Linda Carter",
+                    "Assistant Vice Chancellor Martha Stewart"
+                ],
+                correct: 0,
+                explanation: "Played by actress Paula Newsome in real life, her in-universe character name is Assistant Vice Chancellor Evelyn Brooks."
+            }
+        ];
+
+        const HOST_PIN = "622";
+        const QUESTION_TIME_LIMIT = 10; // seconds
+        const LOCAL_STORAGE_KEY = "mcu_quiz_submissions_v1";
+        const LOCAL_LOCK_KEY = "mcu_quiz_device_locked_v1";
+
+        // ============================================================
+        // 2. STATE & FIREBASE SETUP
+        // ============================================================
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'mcu-trivia-contest-default';
+        const COLLECTION_NAME = 'mcu_submissions';
+
+        let allSubmissions = []; // Synced from Firestore + localStorage fallback
+        let quizActive = false;
+        let currentPlayer = "";
+        let currentIndex = 0;
+        let score = 0;
+        let warnings = 0;
+        let answersLog = [];
+        let quizStartTime = 0;
+        let timerInterval = null;
+        let timeRemaining = QUESTION_TIME_LIMIT;
+        let questionLocked = false;
+
+        async function initFirebase() {
+            try {
+                if (typeof __firebase_config === 'undefined') {
+                    console.log("Running in local-only mode (no Firebase config provided).");
+                    loadLocalSubmissions();
+                    return;
+                }
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                currentUser = auth.currentUser;
+
+                document.getElementById('conn-status').classList.remove('hidden');
+                document.getElementById('conn-status').classList.add('flex');
+
+                if (currentUser) {
+                    const colRef = collection(db, 'artifacts', appId, 'public', 'data', COLLECTION_NAME);
+                    onSnapshot(colRef, (snapshot) => {
+                        const cloudList = [];
+                        snapshot.forEach(docSnap => {
+                            cloudList.push({ id: docSnap.id, ...docSnap.data() });
+                        });
+                        allSubmissions = cloudList;
+                        renderLeaderboard();
+                    }, (err) => {
+                        console.warn("Firestore snapshot error, falling back to localStorage:", err);
+                        loadLocalSubmissions();
+                    });
+                }
+            } catch (e) {
+                console.warn("Firebase init skipped/failed, using localStorage:", e);
+                loadLocalSubmissions();
+            }
+        }
+
+        function loadLocalSubmissions() {
+            try {
+                const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+                allSubmissions = raw ? JSON.parse(raw) : [];
+            } catch {
+                allSubmissions = [];
+            }
+            renderLeaderboard();
+        }
+
+        function normalizeName(name) {
+            return name.trim().toLowerCase().replace(/\s+/g, ' ');
+        }
+
+        function isNameTaken(name) {
+            const norm = normalizeName(name);
+            return allSubmissions.some(sub => normalizeName(sub.name || "") === norm);
+        }
+
+        async function saveSubmission(record) {
+            // Save to localStorage immediately
+            try {
+                const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+                const list = raw ? JSON.parse(raw) : [];
+                list.push(record);
+                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(list));
+                localStorage.setItem(LOCAL_LOCK_KEY, JSON.stringify({ name: record.name, score: record.score, timeTaken: record.timeTaken, warnings: record.warnings }));
+                if (!db) allSubmissions = list;
+            } catch (e) {
+                console.warn("localStorage save failed:", e);
+            }
+
+            // Save to Firestore
+            if (db && currentUser) {
+                try {
+                    const docId = normalizeName(record.name).replace(/[^a-z0-9]/g, '_') + '_' + Date.now();
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', COLLECTION_NAME, docId);
+                    await setDoc(docRef, record);
+                } catch (e) {
+                    console.warn("Firestore save failed:", e);
+                }
+            }
+        }
+
+        // ============================================================
+        // 3. DOM ELEMENTS & VIEW SWITCHER
+        // ============================================================
+        const views = {
+            start: document.getElementById('view-start'),
+            quiz: document.getElementById('view-quiz'),
+            result: document.getElementById('view-result'),
+            admin: document.getElementById('view-admin')
+        };
+
+        function showView(name) {
+            Object.keys(views).forEach(k => {
+                views[k].classList.add('hidden');
+                views[k].classList.remove('flex');
+            });
+            views[name].classList.remove('hidden');
+            views[name].classList.add('flex');
+        }
+
+        // ============================================================
+        // 4. ANTI-CHEAT & SCREENSHOT DETERRENCE
+        // ============================================================
+        const appWrapper = document.getElementById('app-wrapper');
+        const cheatOverlay = document.getElementById('cheat-overlay');
+        const cheatMessage = document.getElementById('cheat-message');
+        const cheatCountBadge = document.getElementById('cheat-count-badge');
+        const watermarkLayer = document.getElementById('watermark-layer');
+
+        function buildWatermark(name) {
+            watermarkLayer.innerHTML = '';
+            const repeated = 18;
+            for (let i = 0; i < repeated; i++) {
+                const span = document.createElement('span');
+                span.className = 'watermark-text';
+                span.textContent = `${name} • MCU CONTEST`;
+                watermarkLayer.appendChild(span);
+            }
+            watermarkLayer.style.display = 'flex';
+        }
+
+        function triggerAntiCheat(reason) {
+            if (!quizActive) return;
+            warnings++;
+            document.getElementById('hud-warnings').textContent = `Warnings: ${warnings}`;
+            document.getElementById('hud-warnings').classList.add('text-marvel-red');
+            cheatCountBadge.textContent = warnings;
+            cheatMessage.textContent = reason || "Screenshots and tab switching are not allowed! This violation has been logged.";
+            appWrapper.classList.add('anti-cheat-blur');
+            cheatOverlay.classList.remove('hidden');
+            cheatOverlay.classList.add('flex');
+        }
+
+        document.getElementById('resume-quiz-btn').addEventListener('click', () => {
+            appWrapper.classList.remove('anti-cheat-blur');
+            cheatOverlay.classList.add('hidden');
+            cheatOverlay.classList.remove('flex');
+        });
+
+        // Block context menu, copy, cut, drag
+        document.addEventListener('contextmenu', e => e.preventDefault());
+        document.addEventListener('copy', e => e.preventDefault());
+        document.addEventListener('cut', e => e.preventDefault());
+        document.addEventListener('dragstart', e => e.preventDefault());
+
+        // Block screenshot/print/devtools shortcuts
+        document.addEventListener('keydown', (e) => {
+            const key = e.key ? e.key.toLowerCase() : '';
+            const isPrintScreen = e.key === 'PrintScreen' || e.keyCode === 44;
+            const isPrint = (e.ctrlKey || e.metaKey) && key === 'p';
+            const isDevTools = (e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'j', 'c'].includes(key);
+            const isSnip = e.metaKey && e.shiftKey && ['s', '3', '4', '5'].includes(key);
+            const isSave = (e.ctrlKey || e.metaKey) && key === 's';
+
+            if (isPrintScreen || isPrint || isDevTools || isSnip || isSave) {
+                e.preventDefault();
+                if (quizActive) {
+                    triggerAntiCheat("Screenshot / screen-capture shortcut detected! This action is prohibited.");
+                }
+            }
+        });
+
+        // Detect tab switching & window blur
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && quizActive) {
+                triggerAntiCheat("Tab switching detected! Stay on this page until the quiz is finished.");
+            }
+        });
+
+        window.addEventListener('blur', () => {
+            if (quizActive) {
+                triggerAntiCheat("Window focus lost! Please stay inside the quiz window.");
+            }
+        });
+
+        // ============================================================
+        // 5. QUIZ ENGINE (10s STRICT TIMER PER QUESTION)
+        // ============================================================
+        const startForm = document.getElementById('start-form');
+        const nameInput = document.getElementById('contestant-name');
+        const startError = document.getElementById('start-error');
+
+        startForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            startError.classList.add('hidden');
+            const name = nameInput.value.trim();
+
+            if (name.length < 2) {
+                startError.textContent = "Please enter your full name (at least 2 characters).";
+                startError.classList.remove('hidden');
+                return;
+            }
+
+            if (isNameTaken(name)) {
+                startError.textContent = `The name "${name}" has already been used! Each contestant may only play once.`;
+                startError.classList.remove('hidden');
+                return;
+            }
+
+            currentPlayer = name;
+            currentIndex = 0;
+            score = 0;
+            warnings = 0;
+            answersLog = [];
+            quizStartTime = Date.now();
+            quizActive = true;
+
+            document.getElementById('hud-player-name').textContent = currentPlayer;
+            document.getElementById('hud-warnings').textContent = `Warnings: 0`;
+            document.getElementById('hud-warnings').classList.remove('text-marvel-red');
+
+            buildWatermark(currentPlayer);
+            showView('quiz');
+            renderQuestion();
+        });
+
+        function renderQuestion() {
+            clearInterval(timerInterval);
+            questionLocked = false;
+
+            const q = QUESTIONS[currentIndex];
+            document.getElementById('q-current').textContent = currentIndex + 1;
+            document.getElementById('q-movie-badge').textContent = q.movie;
+            document.getElementById('q-movie-mobile').textContent = q.movie;
+            document.getElementById('q-text').textContent = q.question;
+
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+
+            const letters = ['A', 'B', 'C', 'D'];
+            q.options.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = "group flex w-full items-center gap-4 rounded-xl border border-zinc-700/80 bg-zinc-900/80 p-4 text-left text-sm font-medium text-zinc-200 transition hover:border-marvel-blue hover:bg-zinc-800 sm:text-base";
+                btn.innerHTML = `
+                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-600 bg-zinc-950 font-display text-xl font-bold text-zinc-300 transition group-hover:border-marvel-blue group-hover:text-marvel-blue">
+                        ${letters[idx]}
+                    </span>
+                    <span class="leading-snug">${optText}</span>
+                `;
+                btn.addEventListener('click', () => selectAnswer(idx, btn));
+                optionsContainer.appendChild(btn);
+            });
+
+            startQuestionTimer();
+        }
+
+        function startQuestionTimer() {
+            timeRemaining = QUESTION_TIME_LIMIT;
+            const timerBadge = document.getElementById('timer-badge');
+            const timerBar = document.getElementById('timer-bar');
+
+            timerBadge.classList.remove('border-marvel-red', 'text-marvel-red', 'timer-danger');
+            timerBadge.classList.add('border-marvel-blue', 'text-white');
+            timerBadge.textContent = Math.ceil(timeRemaining);
+            timerBar.style.width = '100%';
+
+            const step = 100; // update every 100ms
+            timerInterval = setInterval(() => {
+                timeRemaining -= step / 1000;
+                const displaySec = Math.max(0, Math.ceil(timeRemaining));
+                const pct = Math.max(0, (timeRemaining / QUESTION_TIME_LIMIT) * 100);
+
+                timerBadge.textContent = displaySec;
+                timerBar.style.width = `${pct}%`;
+
+                if (timeRemaining <= 3) {
+                    timerBadge.classList.remove('border-marvel-blue', 'text-white');
+                    timerBadge.classList.add('border-marvel-red', 'text-marvel-red', 'timer-danger');
+                }
+
+                if (timeRemaining <= 0) {
+                    clearInterval(timerInterval);
+                    handleTimeout();
+                }
+            }, step);
+        }
+
+        function selectAnswer(selectedIndex, btnElement) {
+            if (questionLocked) return;
+            questionLocked = true;
+            clearInterval(timerInterval);
+
+            const q = QUESTIONS[currentIndex];
+            const isCorrect = selectedIndex === q.correct;
+            if (isCorrect) score++;
+
+            answersLog.push({
+                q: currentIndex + 1,
+                selected: selectedIndex,
+                correct: q.correct,
+                isCorrect
+            });
+
+            // Lock buttons visually (neutral highlight, do not reveal right/wrong)
+            const allBtns = document.querySelectorAll('#options-container button');
+            allBtns.forEach(b => b.disabled = true);
+            btnElement.classList.remove('border-zinc-700/80', 'bg-zinc-900/80');
+            btnElement.classList.add('border-marvel-gold', 'bg-marvel-gold/20', 'text-white');
+
+            setTimeout(advanceQuiz, 500);
+        }
+
+        function handleTimeout() {
+            if (questionLocked) return;
+            questionLocked = true;
+
+            const q = QUESTIONS[currentIndex];
+            answersLog.push({
+                q: currentIndex + 1,
+                selected: -1,
+                correct: q.correct,
+                isCorrect: false
+            });
+
+            const allBtns = document.querySelectorAll('#options-container button');
+            allBtns.forEach(b => {
+                b.disabled = true;
+                b.classList.add('opacity-50');
+            });
+
+            setTimeout(advanceQuiz, 500);
+        }
+
+        function advanceQuiz() {
+            currentIndex++;
+            if (currentIndex < QUESTIONS.length) {
+                renderQuestion();
+            } else {
+                finishQuiz();
+            }
+        }
+
+        async function finishQuiz() {
+            quizActive = false;
+            clearInterval(timerInterval);
+            watermarkLayer.style.display = 'none';
+            appWrapper.classList.remove('anti-cheat-blur');
+            cheatOverlay.classList.add('hidden');
+            cheatOverlay.classList.remove('flex');
+
+            const timeTakenSec = Math.round((Date.now() - quizStartTime) / 1000);
+            const record = {
+                name: currentPlayer,
+                score,
+                total: QUESTIONS.length,
+                timeTaken: timeTakenSec,
+                warnings,
+                timestamp: new Date().toISOString(),
+                answers: answersLog
+            };
+
+            await saveSubmission(record);
+
+            document.getElementById('res-player-name').textContent = currentPlayer;
+            document.getElementById('res-score').textContent = score;
+            document.getElementById('res-time').textContent = `${timeTakenSec}s`;
+            document.getElementById('res-warnings').textContent = warnings;
+            showView('result');
+        }
+
+        // ============================================================
+        // 6. HOST ADMIN DASHBOARD & CSV EXPORT
+        // ============================================================
+        const pinModal = document.getElementById('pin-modal');
+        const pinInput = document.getElementById('pin-input');
+        const pinError = document.getElementById('pin-error');
+        const confirmModal = document.getElementById('confirm-modal');
+
+        document.getElementById('open-admin-btn').addEventListener('click', () => {
+            if (quizActive) return; // Don't open admin mid-quiz
+            pinInput.value = '';
+            pinError.classList.add('hidden');
+            pinModal.classList.remove('hidden');
+            pinModal.classList.add('flex');
+            setTimeout(() => pinInput.focus(), 100);
+        });
+
+        document.getElementById('pin-cancel-btn').addEventListener('click', () => {
+            pinModal.classList.add('hidden');
+            pinModal.classList.remove('flex');
+        });
+
+        function checkPin() {
+            if (pinInput.value === HOST_PIN) {
+                pinModal.classList.add('hidden');
+                pinModal.classList.remove('flex');
+                renderLeaderboard();
+                renderHostAnswerKey();
+                showView('admin');
+            } else {
+                pinError.classList.remove('hidden');
+                pinInput.value = '';
+                pinInput.focus();
+            }
+        }
+
+        document.getElementById('pin-submit-btn').addEventListener('click', checkPin);
+        pinInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') checkPin();
+        });
+
+        document.getElementById('close-admin-btn').addEventListener('click', () => {
+            showView('start');
+        });
+
+        function renderLeaderboard() {
+            const tbody = document.getElementById('leaderboard-body');
+            const sorted = [...allSubmissions].sort((a, b) => {
+                if (b.score !== a.score) return b.score - a.score;
+                return (a.timeTaken || 999) - (b.timeTaken || 999);
+            });
+
+            document.getElementById('stat-players').textContent = sorted.length;
+            if (sorted.length > 0) {
+                document.getElementById('stat-top').textContent = `${sorted[0].score}/10`;
+                const avg = (sorted.reduce((sum, r) => sum + (r.score || 0), 0) / sorted.length).toFixed(1);
+                document.getElementById('stat-avg').textContent = avg;
+            } else {
+                document.getElementById('stat-top').textContent = '-';
+                document.getElementById('stat-avg').textContent = '-';
+            }
+
+            if (sorted.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-zinc-500">No submissions yet. Share the link with your friends!</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = sorted.map((row, idx) => {
+                const rankBadge = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}`;
+                const warnClass = row.warnings > 0 ? 'text-marvel-red font-bold' : 'text-emerald-400';
+                const timeStr = row.timestamp ? new Date(row.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-';
+                return `
+                    <tr class="transition hover:bg-zinc-900/50">
+                        <td class="px-4 py-3 font-display text-xl font-bold text-zinc-300">${rankBadge}</td>
+                        <td class="px-4 py-3 font-semibold text-white">${escapeHtml(row.name)}</td>
+                        <td class="px-4 py-3 font-display text-2xl font-bold text-marvel-gold">${row.score}/10</td>
+                        <td class="px-4 py-3 text-zinc-300">${row.timeTaken ?? '-'}s</td>
+                        <td class="px-4 py-3 ${warnClass}">${row.warnings ?? 0}</td>
+                        <td class="px-4 py-3 text-xs text-zinc-500">${timeStr}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderHostAnswerKey() {
+            const container = document.getElementById('host-answer-key');
+            const letters = ['A', 'B', 'C', 'D'];
+            container.innerHTML = QUESTIONS.map((q, i) => `
+                <div class="rounded-lg border border-zinc-800/80 bg-zinc-950/60 p-3">
+                    <div class="font-semibold text-zinc-200">Q${i + 1}. [${q.movie}] ${q.question}</div>
+                    <div class="mt-1 font-bold text-emerald-400">Correct: ${letters[q.correct]}) ${q.options[q.correct]}</div>
+                    <div class="mt-0.5 text-zinc-400">${q.explanation}</div>
+                </div>
+            `).join('');
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, s => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[s]);
+        }
+
+        // Export CSV
+        document.getElementById('export-csv-btn').addEventListener('click', () => {
+            if (allSubmissions.length === 0) return;
+            const headers = ['Rank', 'Name', 'Score', 'Total', 'Time (s)', 'Warnings', 'Timestamp'];
+            const sorted = [...allSubmissions].sort((a, b) => (b.score - a.score) || ((a.timeTaken || 999) - (b.timeTaken || 999)));
+            const rows = sorted.map((r, i) => [
+                i + 1,
+                `"${(r.name || '').replace(/"/g, '""')}"`,
+                r.score,
+                r.total || 10,
+                r.timeTaken ?? '',
+                r.warnings ?? 0,
+                r.timestamp || ''
+            ].join(','));
+            const csv = [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `mcu_quiz_results_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        // Clear All Results
+        document.getElementById('reset-all-btn').addEventListener('click', () => {
+            confirmModal.classList.remove('hidden');
+            confirmModal.classList.add('flex');
+        });
+        document.getElementById('confirm-cancel-btn').addEventListener('click', () => {
+            confirmModal.classList.add('hidden');
+            confirmModal.classList.remove('flex');
+        });
+        document.getElementById('confirm-yes-btn').addEventListener('click', async () => {
+            confirmModal.classList.add('hidden');
+            confirmModal.classList.remove('flex');
+            localStorage.removeItem(LOCAL_STORAGE_KEY);
+            localStorage.removeItem(LOCAL_LOCK_KEY);
+            if (db && currentUser) {
+                try {
+                    const colRef = collection(db, 'artifacts', appId, 'public', 'data', COLLECTION_NAME);
+                    const snap = await getDocs(colRef);
+                    await Promise.all(snap.docs.map(d => deleteDoc(d.ref)));
+                } catch (e) {
+                    console.warn("Error clearing Firestore:", e);
+                }
+            }
+            allSubmissions = [];
+            renderLeaderboard();
+        });
+
+        // Initialize on load
+        window.addEventListener('DOMContentLoaded', () => {
+            initFirebase();
+        });
+    </script>
+</body>
+</html>
